@@ -1,0 +1,6 @@
+{
+  "name": "PAPA TRADERS",
+  "description": "Construction materials e-commerce store in Gopalpur, Siwan, Bihar. Order Sand (Balu), Gravel (Gitti), Cement, TMT Steel, Bricks, and Stone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

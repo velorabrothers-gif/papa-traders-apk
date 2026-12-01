@@ -1,0 +1,6 @@
+{
+  "appId": "com.papatraders.app",
+  "appName": "PAPA TRADERS",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

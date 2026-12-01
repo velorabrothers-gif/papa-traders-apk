@@ -1,0 +1,10 @@
+PAPA TRADERS - FREE APK BUILD (GitHub Actions)
+
+1. GitHub.com par sign in karke New repository banayein. Repository ko Private rakh sakte hain.
+2. Is ZIP ko extract karein. Project ke files/folders ko GitHub repository mein upload karein (Add file > Upload files). .github folder ko bhi upload hona chahiye.
+3. Commit changes.
+4. GitHub repository > Actions tab > 'Build PAPA TRADERS APK' workflow > Run workflow > Run workflow.
+5. Build complete hone par green success check dekhein.
+6. Workflow run kholein, neeche Artifacts mein PAPA-TRADERS-debug-apk download karein. Artifact ZIP extract karke app-debug.apk milega.
+
+Note: GitHub Actions build ka execution GitHub par hoga. Backend server.ts APK mein run nahi hota. Firebase/web backend hosting, security rules aur payment QR ko APK install karne ke baad test karein. Build fail ho to error log dekh kar fix karna hoga.

@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection diagnostic doc (read-only)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Single authorized store owner (no additional admin accounts allowed)
+    function isPrimaryAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'velorabrothers@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/ownerConfig/single) &&
+        get(/databases/$(database)/documents/ownerConfig/single).data.ownerUid == request.auth.uid
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'storeName', 'location', 'storeLat', 'storeLng', 'hasStoreCoordinates',
+          'contactNumber', 'whatsappNumber', 'deliveryCharge', 'freeDeliveryAbove',
+          'minOrderAmount', 'deliverySlabs', 'codEnabled', 'onlineUpiEnabled',
+          'upiId', 'upiQrImageData', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'storeName', 'location', 'storeLat', 'storeLng', 'hasStoreCoordinates',
+          'contactNumber', 'whatsappNumber', 'deliveryCharge', 'freeDeliveryAbove',
+          'minOrderAmount', 'deliverySlabs', 'codEnabled', 'onlineUpiEnabled',
+          'upiId', 'upiQrImageData', 'updatedAt'
+        ]) &&
+        data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 80 &&
+        data.location is string && data.location.size() <= 200 &&
+        data.storeLat is number && data.storeLat >= -90 && data.storeLat <= 90 &&
+        data.storeLng is number && data.storeLng >= -180 && data.storeLng <= 180 &&
+        data.hasStoreCoordinates is bool &&
+        data.contactNumber is string && data.contactNumber.size() >= 10 && data.contactNumber.size() <= 20 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 10 && data.whatsappNumber.size() <= 20 &&
+        data.deliveryCharge is number && data.deliveryCharge >= 0 && data.deliveryCharge <= 100000 &&
+        data.freeDeliveryAbove is number && data.freeDeliveryAbove >= 0 && data.freeDeliveryAbove <= 10000000 &&
+        data.minOrderAmount is number && data.minOrderAmount >= 0 && data.minOrderAmount <= 1000000 &&
+        data.deliverySlabs is list && data.deliverySlabs.size() <= 25 &&
+        (
+          data.deliverySlabs.size() == 0 ||
+          (
+            data.deliverySlabs[0] is map &&
+            data.deliverySlabs[0].keys().hasAll(['id', 'minKm', 'maxKm', 'charge', 'label']) &&
+            data.deliverySlabs[0].keys().hasOnly(['id', 'minKm', 'maxKm', 'charge', 'label']) &&
+            data.deliverySlabs[0].id is string &&
+            data.deliverySlabs[0].minKm is number &&
+            data.deliverySlabs[0].maxKm is number &&
+            data.deliverySlabs[0].charge is number &&
+            data.deliverySlabs[0].label is string
+          )
+        ) &&
+        data.codEnabled is bool &&
+        data.onlineUpiEnabled is bool &&
+        data.upiId is string && data.upiId.size() <= 100 &&
+        data.upiQrImageData is string && data.upiQrImageData.size() <= 450000 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'sortOrder', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'sortOrder', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'categoryId', 'categoryName', 'description',
+          'price', 'unit', 'minQty', 'stockQty', 'inStock',
+          'imageUrl', 'isFeatured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'categoryId', 'categoryName', 'description',
+          'price', 'unit', 'minQty', 'stockQty', 'inStock',
+          'imageUrl', 'isFeatured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        isValidId(data.categoryId) &&
+        data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 1000 &&
+        data.price is number && data.price > 0 && data.price <= 10000000 &&
+        data.unit in ['per truck', 'per ton', 'per bag', 'per piece', 'per cubic foot', 'per tractor'] &&
+        data.minQty is number && data.minQty >= 1 && data.minQty <= 100000 &&
+        data.stockQty is number && data.stockQty >= 0 && data.stockQty <= 10000000 &&
+        data.inStock is bool &&
+        data.imageUrl is string && data.imageUrl.size() <= 450000 &&
+        data.isFeatured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCustomerProfile(data, customerId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'phone', 'address', 'landmark', 'isBlocked', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'email', 'phone', 'address', 'landmark', 'isBlocked', 'createdAt', 'updatedAt']) &&
+        data.uid == customerId &&
+        isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() <= 150 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.address is string && data.address.size() <= 350 &&
+        data.landmark is string && data.landmark.size() <= 150 &&
+        data.isBlocked is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'customerId', 'customerName', 'customerPhone',
+          'deliveryAddress', 'landmark', 'deliveryLat', 'deliveryLng',
+          'distanceKm', 'distanceSource', 'items', 'subtotal', 'deliveryCharge',
+          'totalAmount', 'paymentMethod', 'paymentStatus', 'upiRefNumber',
+          'orderStatus', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'customerId', 'customerName', 'customerPhone',
+          'deliveryAddress', 'landmark', 'deliveryLat', 'deliveryLng',
+          'distanceKm', 'distanceSource', 'items', 'subtotal', 'deliveryCharge',
+          'totalAmount', 'paymentMethod', 'paymentStatus', 'upiRefNumber',
+          'orderStatus', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 30 && data.orderNumber.matches('^[A-Z0-9\\-]+$') &&
+        isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 20 && data.customerPhone.matches('^[0-9+\\-\\s]{10,20}$') &&
+        data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 350 &&
+        data.landmark is string && data.landmark.size() >= 2 && data.landmark.size() <= 150 &&
+        data.deliveryLat is number && data.deliveryLat >= -90 && data.deliveryLat <= 90 &&
+        data.deliveryLng is number && data.deliveryLng >= -180 && data.deliveryLng <= 180 &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 2000 &&
+        data.distanceSource in ['google_routes', 'gps_haversine', 'manual_slab', 'admin_override', 'unavailable'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+        data.items[0] is map &&
+        data.items[0].keys().hasAll(['productId', 'name', 'unit', 'price', 'quantity', 'subtotal']) &&
+        data.items[0].keys().hasOnly(['productId', 'name', 'unit', 'price', 'quantity', 'subtotal']) &&
+        data.items[0].productId is string && data.items[0].name is string &&
+        data.items[0].price is number && data.items[0].quantity is number && data.items[0].subtotal is number &&
+        data.subtotal is number && data.subtotal > 0 && data.subtotal <= 50000000 &&
+        data.deliveryCharge is number && data.deliveryCharge >= 0 && data.deliveryCharge <= 500000 &&
+        data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 50500000 &&
+        data.paymentMethod in ['COD', 'UPI_QR'] &&
+        data.paymentStatus in ['cod_pending', 'pending_verification', 'verified', 'rejected'] &&
+        data.upiRefNumber is string && data.upiRefNumber.size() <= 60 &&
+        data.orderStatus in ['pending', 'accepted', 'dispatched', 'delivered', 'rejected', 'cancelled'] &&
+        data.adminNote is string && data.adminNote.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidOwnerLock(data) {
+      return data.keys().hasAll(['ownerUid', 'ownerEmail', 'ownerIdentifier', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'ownerEmail', 'ownerIdentifier', 'updatedAt']) &&
+        isValidId(data.ownerUid) &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 150 &&
+        data.ownerIdentifier is string && data.ownerIdentifier.size() >= 3 && data.ownerIdentifier.size() <= 100 &&
+        data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Store Settings (Public read, Single-Owner Admin-only write)
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create, update: if isValidId(settingId) && settingId == 'main' && isAdmin() && isValidStoreSettings(incoming());
+      allow delete: if false;
+    }
+
+    // Categories (Public catalog read, Owner-only write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Products (Public catalog read, Owner-only write)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Customers (PII isolated: owner or customer only; customers can never become admins)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (isOwner(customerId) || isAdmin());
+      allow list: if isPrimaryAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(customerId) && isVerifiedUser() && isOwner(customerId) &&
+        isValidCustomerProfile(incoming(), customerId) &&
+        incoming().isBlocked == false &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(customerId) && isValidCustomerProfile(incoming(), customerId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (
+            isVerifiedUser() && isOwner(customerId) &&
+            existing().isBlocked == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'address', 'landmark', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    // Orders (PII isolated, tamper-proof payment & status workflow, owner can adjust manual distance/charge)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow list: if isPrimaryAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(orderId) && isVerifiedUser() &&
+        isValidOrder(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().orderStatus == 'pending' &&
+        incoming().adminNote == '' &&
+        incoming().createdAt == request.time &&
+        (
+          (incoming().paymentMethod == 'COD' && incoming().paymentStatus == 'cod_pending' && incoming().upiRefNumber == '') ||
+          (incoming().paymentMethod == 'UPI_QR' && incoming().paymentStatus == 'pending_verification' && incoming().upiRefNumber.size() >= 6)
+        ) &&
+        (
+          !exists(/databases/$(database)/documents/customers/$(request.auth.uid)) ||
+          get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.isBlocked == false
+        );
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().customerId == existing().customerId &&
+        incoming().createdAt == existing().createdAt && (
+          // Tier 1: Store Owner Admin can update order status, payment verification, notes, or manual distance/delivery fee
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'orderStatus', 'paymentStatus', 'adminNote',
+              'distanceKm', 'distanceSource', 'deliveryCharge', 'totalAmount', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2: Customer can cancel a pending order OR update UPI ref while pending verification
+          (
+            isVerifiedUser() &&
+            existing().customerId == request.auth.uid &&
+            existing().orderStatus == 'pending' &&
+            (
+              (
+                incoming().orderStatus == 'cancelled' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
+              ) ||
+              (
+                existing().paymentMethod == 'UPI_QR' &&
+                existing().paymentStatus in ['pending_verification', 'rejected'] &&
+                incoming().paymentStatus == 'pending_verification' &&
+                incoming().upiRefNumber.size() >= 6 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['upiRefNumber', 'paymentStatus', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Single Owner Lock (strictly 1 owner account, no additional admins allowed)
+    match /ownerConfig/{docId} {
+      allow get: if isValidId(docId) && docId == 'single' && isAdmin();
+      allow list, delete: if false;
+      allow create: if isValidId(docId) && docId == 'single' && isPrimaryAdmin() &&
+        !exists(/databases/$(database)/documents/ownerConfig/single) &&
+        isValidOwnerLock(incoming());
+      allow update: if isValidId(docId) && docId == 'single' && isPrimaryAdmin() &&
+        isValidOwnerLock(incoming());
+    }
+
+    // Legacy /admins completely locked to prevent additional admin registration
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+  }
+}

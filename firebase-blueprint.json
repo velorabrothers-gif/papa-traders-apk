@@ -1,0 +1,438 @@
+{
+  "entities": {
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Storefront configuration, owner-controlled coordinates, distance-based delivery slabs, contact details, and UPI payment settings for PAPA TRADERS.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "description": "Official store name",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "description": "Owner-configured store address",
+          "maxLength": 200
+        },
+        "storeLat": {
+          "type": "number",
+          "description": "Saved store latitude"
+        },
+        "storeLng": {
+          "type": "number",
+          "description": "Saved store longitude"
+        },
+        "hasStoreCoordinates": {
+          "type": "boolean",
+          "description": "Whether owner has saved store coordinates"
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "Primary support phone number",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{10,20}$"
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "WhatsApp support number",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{10,20}$"
+        },
+        "deliveryCharge": {
+          "type": "number",
+          "description": "Fallback delivery fee in INR when no distance slab matches"
+        },
+        "freeDeliveryAbove": {
+          "type": "number",
+          "description": "Order subtotal threshold above which delivery is free"
+        },
+        "minOrderAmount": {
+          "type": "number",
+          "description": "Minimum subtotal required to place an order"
+        },
+        "deliverySlabs": {
+          "type": "array",
+          "description": "Distance-based delivery pricing slabs (minKm, maxKm, charge, label)"
+        },
+        "codEnabled": {
+          "type": "boolean",
+          "description": "Whether Cash on Delivery is enabled"
+        },
+        "onlineUpiEnabled": {
+          "type": "boolean",
+          "description": "Whether Online UPI QR payment is enabled"
+        },
+        "upiId": {
+          "type": "string",
+          "description": "Store owner UPI ID shown during checkout",
+          "maxLength": 100
+        },
+        "upiQrImageData": {
+          "type": "string",
+          "description": "Uploaded UPI QR code image data URL or hosted URL",
+          "maxLength": 450000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "storeName",
+        "location",
+        "storeLat",
+        "storeLng",
+        "hasStoreCoordinates",
+        "contactNumber",
+        "whatsappNumber",
+        "deliveryCharge",
+        "freeDeliveryAbove",
+        "minOrderAmount",
+        "deliverySlabs",
+        "codEnabled",
+        "onlineUpiEnabled",
+        "upiId",
+        "upiQrImageData",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Construction material category managed by the store owner.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "slug", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Construction material product listed in the PAPA TRADERS store.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "price": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["per truck", "per ton", "per bag", "per piece", "per cubic foot", "per tractor"]
+        },
+        "minQty": {
+          "type": "number"
+        },
+        "stockQty": {
+          "type": "number"
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "categoryId",
+        "categoryName",
+        "description",
+        "price",
+        "unit",
+        "minQty",
+        "stockQty",
+        "inStock",
+        "imageUrl",
+        "isFeatured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Customer delivery profile with isolated PII accessible only to the customer and admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 350
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "isBlocked": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "phone",
+        "address",
+        "landmark",
+        "isBlocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Permanent customer order record with delivery coordinates, calculated km distance, payment reference, and verification state.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{10,20}$"
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 350
+        },
+        "landmark": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "deliveryLat": {
+          "type": "number"
+        },
+        "deliveryLng": {
+          "type": "number"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "distanceSource": {
+          "type": "string",
+          "enum": ["google_routes", "gps_haversine", "manual_slab", "admin_override", "unavailable"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Ordered line items (1 to 30 items)"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "deliveryCharge": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["COD", "UPI_QR"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["cod_pending", "pending_verification", "verified", "rejected"]
+        },
+        "upiRefNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["pending", "accepted", "dispatched", "delivered", "rejected", "cancelled"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "customerId",
+        "customerName",
+        "customerPhone",
+        "deliveryAddress",
+        "landmark",
+        "deliveryLat",
+        "deliveryLng",
+        "distanceKm",
+        "distanceSource",
+        "items",
+        "subtotal",
+        "deliveryCharge",
+        "totalAmount",
+        "paymentMethod",
+        "paymentStatus",
+        "upiRefNumber",
+        "orderStatus",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerLock": {
+      "title": "OwnerLock",
+      "description": "Single authorized store owner binding preventing additional admin accounts.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "ownerIdentifier": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "ownerEmail", "ownerIdentifier", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront configuration document (main). Publicly readable, single-owner admin writable."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product categories controlled by owner."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Construction materials catalog items controlled by owner."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Private customer delivery profiles isolated to owner and customer."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Permanent customer orders isolated to order owner and store owner."
+    },
+    "/ownerConfig/{docId}": {
+      "schema": { "$ref": "#/entities/OwnerLock" },
+      "description": "Single authorized owner lock document."
+    }
+  }
+}
