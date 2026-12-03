@@ -13,7 +13,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useStore } from '../lib/storeContext';
+import { useStore } from "./storeContext";
 import { formatINR } from '../lib/defaults';
 import type { PaymentMethod } from '../types';
 import { ProductVisual } from './ProductVisual';
