@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, LogOut, ShieldCheck, User } from 'lucide-react';
-import { useStore } from '../lib/storeContext';
+import { useStore } from "./storeContext";
 
 interface AccountViewProps {
   onOpenAdmin: () => void;
