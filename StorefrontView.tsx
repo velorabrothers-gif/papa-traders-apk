@@ -11,8 +11,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useStore } from '../lib/storeContext';
-import { formatINR, HERO_YARD_IMAGE, sortDistanceSlabs } from '../lib/defaults';
+import { useStore } from "./storeContext";
+import { formatINR, HERO_YARD_IMAGE, sortDistanceSlabs } from "./defaults";
 import type { Product } from '../types';
 import { ProductVisual } from './ProductVisual';
 import { PWAInstallButton } from './PWAComponents';
