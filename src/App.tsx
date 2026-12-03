@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { StoreProvider, useStore } from './lib/storeContext';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { Navbar, type AppView } from './components/Navbar';
-import { MobileBottomNav } from './components/MobileBottomNav';
-import { StorefrontView } from './components/StorefrontView';
-import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
-import { OrdersView } from './components/OrdersView';
-import { AccountView } from './components/AccountView';
-import { AdminDashboard } from './components/AdminDashboard';
-import { OfflineIndicator } from './components/PWAComponents';
+import { StoreProvider, useStore } from './storeContext';
+import { ErrorBoundary } from './ErrorBoundary';
+import { Navbar, type AppView } from './Navbar';
+import { MobileBottomNav } from './MobileBottomNav';
+import { StorefrontView } from './StorefrontView';
+import { CartCheckoutDrawer } from './CartCheckoutDrawer';
+import { OrdersView } from './OrdersView';
+import { AccountView } from './AccountView';
+import { AdminDashboard } from './AdminDashboard';
+import { OfflineIndicator } from './PWAComponents';
 
 function AppShell() {
   const { settings, cart, isAdmin, ownerSession, mapsApiKey } = useStore();
