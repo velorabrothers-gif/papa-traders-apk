@@ -14,11 +14,7 @@ import {
   Search,
   Truck,
 } from 'lucide-react';
-import {
-  formatINR,
-  haversineDistanceKm,
-  sortDistanceSlabs,
-} from '../lib/defaults';
+import { formatINR, haversineDistanceKm, sortDistanceSlabs } from './defaults';
 import type {
   DeliveryEstimate,
   DistanceSlab,
