@@ -10,7 +10,7 @@ import {
   getDocFromServer,
   getFirestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import firebaseConfig from "../firebase-applet-config.json";
 
 export const PRIMARY_ADMIN_EMAIL = 'velorabrothers@gmail.com';
 
