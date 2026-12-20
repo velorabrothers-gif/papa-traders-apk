@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from "./storeContext";
-import { formatINR } from '../lib/defaults';
+import { formatINR } from './defaults';
 import type { PaymentMethod } from '../types';
 import { ProductVisual } from './ProductVisual';
 import { CustomerDistanceEstimator } from './LocationMaps';
