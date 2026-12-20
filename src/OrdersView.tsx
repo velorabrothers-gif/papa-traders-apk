@@ -9,8 +9,8 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
-import { useStore } from '../lib/storeContext';
-import { formatINR } from '../lib/defaults';
+import { useStore } from './storeContext';
+import { formatINR } from './defaults';
 import type { Order, OrderStatus, PaymentStatus } from '../types';
 
 interface OrdersViewProps {
