@@ -26,13 +26,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useStore } from '../lib/storeContext';
+import { useStore } from './storeContext';
 import {
   compressImageFileToDataUrl,
   formatINR,
   sanitizeId,
   sortDistanceSlabs,
-} from '../lib/defaults';
+} from './defaults';
 import {
   PRODUCT_UNITS,
   type DistanceSlab,
@@ -41,7 +41,7 @@ import {
   type Product,
   type ProductUnit,
   type StoreSettings,
-} from '../types';
+} from './types';
 import { ProductVisual } from './ProductVisual';
 import { OwnerStoreMapPicker } from './LocationMaps';
 
